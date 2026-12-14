@@ -1,4 +1,5 @@
-from typing import Any, Optional
+from datetime import datetime, timedelta, timezone
+from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -43,3 +44,173 @@ class DemoStatusResponse(BaseModel):
     record_counts: dict[str, int]
     notes: str
     extra: Optional[dict[str, Any]] = None
+
+
+class SparePartOut(BaseModel):
+    part_id: str
+    name: str
+    category: str
+    unit_cost: float
+    stock_qty: int
+    safety_stock: int
+    lead_time_days: int
+    supplier_id: str
+    supplier_name: Optional[str] = None
+    criticality: str
+    stock_status: str
+    avg_daily_usage: float = 0.0
+    days_of_cover: Optional[float] = None
+
+
+class SparePartListResponse(BaseModel):
+    items: list[SparePartOut]
+    total: int
+    is_simulated: bool = True
+
+
+class SparePartDetailResponse(BaseModel):
+    part: SparePartOut
+    stock_status: str
+    linked_assets: list[dict[str, Any]]
+    is_simulated: bool = True
+
+
+class SparePartCreateRequest(BaseModel):
+    part_id: str = Field(..., min_length=2)
+    name: str = Field(..., min_length=2)
+    category: str = "Mechanical"
+    unit_cost: float = Field(100.0, ge=0)
+    stock_qty: int = Field(0, ge=0)
+    safety_stock: int = Field(2, ge=0)
+    lead_time_days: int = Field(7, ge=1)
+    supplier_id: str = "SUP-001"
+    criticality: Literal["HIGH", "MEDIUM", "LOW"] = "MEDIUM"
+
+
+class SparePartUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    category: Optional[str] = None
+    unit_cost: Optional[float] = Field(default=None, ge=0)
+    stock_qty: Optional[int] = Field(default=None, ge=0)
+    safety_stock: Optional[int] = Field(default=None, ge=0)
+    lead_time_days: Optional[int] = Field(default=None, ge=1)
+    supplier_id: Optional[str] = None
+    criticality: Optional[Literal["HIGH", "MEDIUM", "LOW"]] = None
+
+
+class UsagePoint(BaseModel):
+    date: str
+    quantity: int
+
+
+class PartUsageResponse(BaseModel):
+    part_id: str
+    part_name: str
+    range: str
+    total_consumed: int
+    avg_daily_usage: float
+    usage: list[UsagePoint]
+    is_simulated: bool = True
+
+
+class ShortageItem(BaseModel):
+    part_id: str
+    name: str
+    category: str
+    criticality: str
+    available: int
+    safety_stock: int
+    expected_demand: int
+    planned_maintenance_demand: int
+    shortage_qty: int
+    lead_time_days: int
+    supplier_id: str
+    affected_assets: list[str]
+    severity: str
+
+
+class ShortagesResponse(BaseModel):
+    horizon_days: int
+    shortages: list[ShortageItem]
+    total: int
+    is_simulated: bool = True
+
+
+class InventoryTransactionRequest(BaseModel):
+    part_id: str
+    transaction_type: Literal["RECEIPT", "ISSUE", "ADJUSTMENT"]
+    quantity: int
+    reference: Optional[str] = None
+
+
+class InventoryTransactionResponse(BaseModel):
+    transaction_id: str
+    part_id: str
+    transaction_type: str
+    quantity: int
+    stock_after: int
+    reference: Optional[str] = None
+    created_at: str
+
+
+class DataImportResponse(BaseModel):
+    dataset_type: str
+    imported: int
+    deduplicated: int
+    rejected: int
+    errors: list[str]
+
+
+class DashboardSummaryResponse(BaseModel):
+    total_parts: int
+    low_stock: int
+    overstocked_parts: int
+    critical_assets: int
+    open_work_orders: int
+    inventory_value: float
+    is_simulated: bool = True
+
+
+class DashboardAlert(BaseModel):
+    alert_id: str
+    type: str
+    severity: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+    title: str
+    message: str
+    entity_type: str
+    entity_id: str
+
+
+class DashboardAlertsResponse(BaseModel):
+    alerts: list[DashboardAlert]
+    total: int
+    is_simulated: bool = True
+
+
+class TrendPoint(BaseModel):
+    date: str
+    value: float
+
+
+class DashboardTrendsResponse(BaseModel):
+    metric: str
+    range: str
+    series: list[TrendPoint]
+    is_simulated: bool = True
+
+
+def parse_range_days(range_str: str, default: int = 30) -> int:
+    s = (range_str or "").strip().lower()
+    if s.endswith("d") and s[:-1].isdigit():
+        return max(1, min(365, int(s[:-1])))
+    if s.isdigit():
+        return max(1, min(365, int(s)))
+    return default
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def utc_cutoff_date(days: int) -> str:
+    return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
