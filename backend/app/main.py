@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import API_V1_PREFIX, APP_TITLE, APP_VERSION
 from app.database import init_db
-from app.routers import dashboard, inventory, system
+from app.routers import dashboard, forecast, inventory, system
 from app.schemas import APIError
 from app.seed import seed_database
 
@@ -47,3 +47,4 @@ async def api_error_handler(_request: Request, exc: APIError) -> JSONResponse:
 app.include_router(system.router, prefix=API_V1_PREFIX)
 app.include_router(dashboard.router, prefix=API_V1_PREFIX)
 app.include_router(inventory.router, prefix=API_V1_PREFIX)
+app.include_router(forecast.router, prefix=API_V1_PREFIX)

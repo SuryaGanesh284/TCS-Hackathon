@@ -199,6 +199,88 @@ class DashboardTrendsResponse(BaseModel):
     is_simulated: bool = True
 
 
+class ForecastDemandRequest(BaseModel):
+    part_ids: Optional[list[str]] = None
+    horizon_days: int = Field(30, ge=1, le=180)
+    method: Literal["auto", "ewma", "moving_average", "ridge_trend"] = "auto"
+
+
+class ForecastPoint(BaseModel):
+    date: str
+    quantity: float
+    moving_average: Optional[float] = None
+    ridge_trend: Optional[float] = None
+
+
+class PartForecastSummary(BaseModel):
+    part_id: str
+    part_name: str
+    horizon_days: int
+    predicted_demand: float
+    avg_daily_forecast: float
+    method: str
+    predictions: list[ForecastPoint]
+    is_simulated: bool = True
+    note: str = "Estimated demand based on simulated historical usage."
+
+
+class ForecastDemandResponse(BaseModel):
+    forecasts: list[PartForecastSummary]
+    is_simulated: bool = True
+
+
+class ReorderRequest(BaseModel):
+    horizon_days: int = Field(30, ge=1, le=180)
+    service_level: float = Field(0.95, ge=0.80, le=0.995)
+
+
+class ReorderRecommendationItem(BaseModel):
+    part_id: str
+    part_name: str
+    category: str
+    criticality: str
+    current_stock: int
+    safety_stock: int
+    lead_time_days: int
+    avg_daily_demand: float
+    expected_lead_time_demand: float
+    planned_maintenance_demand: int
+    reorder_point: int
+    suggested_order_qty: int
+    estimated_order_cost: float
+    recommended_order_by: str
+    urgency: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+    reason: str
+
+
+class ReorderRecommendationsResponse(BaseModel):
+    horizon_days: int
+    service_level: float
+    recommendations: list[ReorderRecommendationItem]
+    total_estimated_cost: float
+    is_simulated: bool = True
+
+
+class PartAccuracyMetric(BaseModel):
+    part_id: str
+    part_name: str
+    mae: float
+    mape: float
+    actual_total: float
+    predicted_total: float
+
+
+class ForecastAccuracyResponse(BaseModel):
+    mae: float
+    mape: float
+    evaluation_window_days: int
+    method: str
+    parts_evaluated: int
+    per_part_metrics: list[PartAccuracyMetric]
+    is_simulated: bool = True
+    note: str = "Chronological walk-forward back-test on simulated daily consumption."
+
+
 def parse_range_days(range_str: str, default: int = 30) -> int:
     s = (range_str or "").strip().lower()
     if s.endswith("d") and s[:-1].isdigit():
