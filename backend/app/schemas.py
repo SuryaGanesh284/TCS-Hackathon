@@ -281,6 +281,131 @@ class ForecastAccuracyResponse(BaseModel):
     note: str = "Chronological walk-forward back-test on simulated daily consumption."
 
 
+class SensorReadingOut(BaseModel):
+    reading_id: str
+    asset_id: str
+    recorded_at: str
+    temperature_c: float
+    vibration_mm_s: float
+    pressure: Optional[float] = None
+
+
+class SensorReadingCreateRequest(BaseModel):
+    temperature_c: float = Field(..., ge=-20, le=300)
+    vibration_mm_s: float = Field(..., ge=0, le=100)
+    pressure: Optional[float] = Field(default=None, ge=0)
+    recorded_at: Optional[str] = None
+
+
+class AssetReadingsResponse(BaseModel):
+    asset_id: str
+    asset_name: str
+    range: str
+    readings: list[SensorReadingOut]
+    is_simulated: bool = True
+
+
+class RiskFactorOut(BaseModel):
+    name: str
+    observed: Any
+    threshold: str
+    weight: float
+    contribution: float
+    impact: Literal["HIGH", "MEDIUM", "LOW"]
+
+
+class AssetRiskAssessment(BaseModel):
+    asset_id: str
+    asset_name: str
+    production_criticality: str
+    risk_score: float
+    risk_level: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+    factors: list[RiskFactorOut]
+    disclaimer: str
+    is_simulated: bool = True
+
+
+class RiskWeights(BaseModel):
+    vibration: float = Field(0.35, ge=0, le=1)
+    temperature: float = Field(0.25, ge=0, le=1)
+    work_orders: float = Field(0.20, ge=0, le=1)
+    criticality_hours: float = Field(0.20, ge=0, le=1)
+
+
+class AssessRiskRequest(BaseModel):
+    asset_ids: Optional[list[str]] = None
+    weights: Optional[RiskWeights] = None
+
+
+class AssessRiskResponse(BaseModel):
+    assessments: list[AssetRiskAssessment]
+    weights_used: dict[str, float]
+    disclaimer: str
+    is_simulated: bool = True
+
+
+class AssetSummaryOut(BaseModel):
+    asset_id: str
+    name: str
+    site: str
+    production_criticality: str
+    status: str
+    installation_date: str
+    operating_hours: int
+    latest_temperature_c: Optional[float] = None
+    latest_vibration_mm_s: Optional[float] = None
+    risk_score: float
+    risk_level: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+    open_work_orders: int
+
+
+class AssetListResponse(BaseModel):
+    items: list[AssetSummaryOut]
+    total: int
+    is_simulated: bool = True
+
+
+class WorkOrderOut(BaseModel):
+    work_order_id: str
+    asset_id: str
+    asset_name: Optional[str] = None
+    production_criticality: Optional[str] = None
+    description: str
+    priority: str
+    status: str
+    due_date: str
+    completed_at: Optional[str] = None
+
+
+class WorkOrderListResponse(BaseModel):
+    items: list[WorkOrderOut]
+    total: int
+    is_simulated: bool = True
+
+
+class WorkOrderCreateRequest(BaseModel):
+    asset_id: str
+    description: str = Field(..., min_length=3)
+    priority: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"] = "HIGH"
+    due_date: str
+
+
+class WorkOrderUpdateRequest(BaseModel):
+    status: Optional[Literal["OPEN", "SCHEDULED", "IN_PROGRESS", "COMPLETED"]] = None
+    priority: Optional[Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]] = None
+    due_date: Optional[str] = None
+    description: Optional[str] = None
+
+
+class AssetDetailResponse(BaseModel):
+    asset: AssetSummaryOut
+    latest_readings: Optional[SensorReadingOut] = None
+    risk_assessment: AssetRiskAssessment
+    required_parts: list[dict[str, Any]]
+    work_orders: list[WorkOrderOut]
+    is_simulated: bool = True
+
+
 def parse_range_days(range_str: str, default: int = 30) -> int:
     s = (range_str or "").strip().lower()
     if s.endswith("d") and s[:-1].isdigit():
