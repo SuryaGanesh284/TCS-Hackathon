@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import API_V1_PREFIX, APP_TITLE, APP_VERSION
 from app.database import init_db
-from app.routers import assets, dashboard, forecast, inventory, system
+from app.routers import assets, assistant, dashboard, forecast, inventory, planner, system
 from app.schemas import APIError
 from app.seed import seed_database
 
@@ -49,3 +49,5 @@ app.include_router(dashboard.router, prefix=API_V1_PREFIX)
 app.include_router(inventory.router, prefix=API_V1_PREFIX)
 app.include_router(forecast.router, prefix=API_V1_PREFIX)
 app.include_router(assets.router, prefix=API_V1_PREFIX)
+app.include_router(planner.router, prefix=API_V1_PREFIX)
+app.include_router(assistant.router, prefix=API_V1_PREFIX)

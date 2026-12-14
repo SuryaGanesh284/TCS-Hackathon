@@ -406,6 +406,139 @@ class AssetDetailResponse(BaseModel):
     is_simulated: bool = True
 
 
+class MaintenancePriorityItem(BaseModel):
+    rank: int
+    asset_id: str
+    asset_name: str
+    site: str
+    production_criticality: str
+    risk_score: float
+    priority_score: float
+    priority: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+    parts_ready: bool
+    missing_parts_count: int
+    earliest_due_date: Optional[str] = None
+    reasons: list[str]
+
+
+class MaintenancePrioritiesResponse(BaseModel):
+    priorities: list[MaintenancePriorityItem]
+    total: int
+    disclaimer: str
+    is_simulated: bool = True
+
+
+class PlannerGenerateRequest(BaseModel):
+    planning_horizon_days: int = Field(30, ge=1, le=180)
+    resource_limit: int = Field(5, ge=1, le=20)
+
+
+class PlannerPartRequirement(BaseModel):
+    part_id: str
+    part_name: str
+    required_qty: int
+    available_qty: int
+    shortage_qty: int
+    lead_time_days: int
+
+
+class PlannerProcurementAction(BaseModel):
+    part_id: str
+    part_name: str
+    order_qty: int
+    recommended_total_order_qty: int
+    lead_time_days: int
+    supplier_id: str
+    supplier_name: str
+    estimated_cost: float
+
+
+class PlannerActionItem(BaseModel):
+    recommendation_id: str
+    rank: int
+    asset_id: str
+    asset_name: str
+    priority: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+    risk_score: float
+    priority_score: float
+    recommended_action: str
+    parts_ready: bool
+    required_parts: list[PlannerPartRequirement]
+    procurement_actions: list[PlannerProcurementAction]
+    explanation: str
+    reasoning: list[str]
+    status: str = "PENDING"
+
+
+class PlannerGenerateResponse(BaseModel):
+    plan_id: str
+    created_at: str
+    planning_horizon_days: int
+    resource_limit: int
+    actions: list[PlannerActionItem]
+    disclaimer: str
+    is_simulated: bool = True
+
+
+class RecommendationListResponse(BaseModel):
+    recommendations: list[PlannerActionItem]
+    total: int
+    is_simulated: bool = True
+
+
+class RecommendationDetailResponse(BaseModel):
+    recommendation: PlannerActionItem
+    reasoning: list[str]
+    is_simulated: bool = True
+
+
+class RecommendationStatusUpdate(BaseModel):
+    status: Literal["PENDING", "APPROVED", "ORDERED", "COMPLETED"]
+
+
+class SimulateScenarioRequest(BaseModel):
+    part_id: str
+    extra_lead_time_days: int = Field(0, ge=-10, le=90)
+    stock_change: int = Field(0, ge=-100, le=500)
+    horizon_days: int = Field(30, ge=1, le=180)
+
+
+class SimulationSnapshot(BaseModel):
+    stock_qty: int
+    lead_time_days: int
+    expected_lead_time_demand: float
+    expected_horizon_demand: float
+    shortage: bool
+    shortage_qty: int
+    days_of_cover: Optional[float] = None
+
+
+class SimulateScenarioResponse(BaseModel):
+    part_id: str
+    part_name: str
+    baseline: SimulationSnapshot
+    scenario: SimulationSnapshot
+    affected_assets: list[str]
+    impact: str
+    is_simulated: bool = True
+
+
+class AssistantQueryRequest(BaseModel):
+    question: str = Field(..., min_length=2)
+
+
+class AssistantQueryResponse(BaseModel):
+    question: str
+    answer: str
+    supporting_data: list[dict[str, Any]]
+    source: str
+    is_simulated: bool = True
+
+
+class AssistantSuggestionsResponse(BaseModel):
+    suggestions: list[str]
+
+
 def parse_range_days(range_str: str, default: int = 30) -> int:
     s = (range_str or "").strip().lower()
     if s.endswith("d") and s[:-1].isdigit():
